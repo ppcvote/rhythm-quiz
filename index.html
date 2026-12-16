@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>50 首歌節奏遊戲</title>
+<!-- trigger deploy -->
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body {
@@ -243,12 +244,11 @@ function showSong(song) {
   document.getElementById("count").textContent = cnt + " 字";
   document.getElementById("answer").style.display = "none";
   document.getElementById("answer").textContent = song.ans;
-  // Prepare player but don't autoplay
   if (player && player.loadVideoById) {
     player.loadVideoById({ videoId: song.yt, startSeconds: song.start });
     player.pauseVideo();
   }
-  segmentEnd = song.start + 18; // pause after ~18 seconds of the segment
+  segmentEnd = song.start + 18;
 }
 
 function playCurrent() {
@@ -271,7 +271,6 @@ function charCount(str) {
   return (str || "").replace(/\s+/g, "").length;
 }
 
-// Start with one
 nextSong();
 </script>
 </body>
