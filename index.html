@@ -1,1 +1,278 @@
-PLACEHOLDER_WILL_REPLACE
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>50 首歌節奏遊戲</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang TC", "Microsoft JhengHei", sans-serif;
+    background: #FDFCFB;
+    color: #111827;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+  .container {
+    width: 100%;
+    max-width: 1100px;
+    text-align: center;
+  }
+  h1 {
+    font-size: 28px;
+    color: #B45309;
+    margin-bottom: 8px;
+    font-weight: 700;
+  }
+  .meta {
+    font-size: 16px;
+    color: #6B7280;
+    margin-bottom: 20px;
+  }
+  .lyrics-box {
+    background: #FFFFFF;
+    border: 1px solid #E5E7EB;
+    border-radius: 16px;
+    padding: 40px 30px;
+    margin: 20px 0;
+    min-height: 280px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.04);
+  }
+  .upper {
+    font-size: 42px;
+    font-weight: 700;
+    line-height: 1.4;
+    margin-bottom: 24px;
+    color: #111827;
+  }
+  .stars {
+    font-size: 48px;
+    letter-spacing: 4px;
+    color: #9CA3AF;
+    margin: 10px 0;
+  }
+  .count {
+    font-size: 24px;
+    font-weight: 700;
+    color: #B45309;
+    margin-top: 8px;
+  }
+  .answer {
+    font-size: 42px;
+    font-weight: 700;
+    color: #059669;
+    margin-top: 16px;
+    display: none;
+  }
+  .controls {
+    display: flex;
+    gap: 16px;
+    justify-content: center;
+    flex-wrap: wrap;
+    margin-top: 24px;
+  }
+  button {
+    background: #B45309;
+    color: white;
+    border: none;
+    padding: 16px 32px;
+    font-size: 20px;
+    font-weight: 600;
+    border-radius: 12px;
+    cursor: pointer;
+    transition: background 0.2s;
+  }
+  button:hover { background: #92400E; }
+  button.secondary {
+    background: #E5E7EB;
+    color: #111827;
+  }
+  button.secondary:hover { background: #D1D5DB; }
+  #player {
+    margin: 20px auto;
+    width: 100%;
+    max-width: 640px;
+  }
+  .diff {
+    display: inline-block;
+    padding: 4px 12px;
+    border-radius: 20px;
+    font-size: 14px;
+    font-weight: 600;
+    color: white;
+    margin-left: 8px;
+  }
+  .diff.easy { background: #059669; }
+  .diff.med { background: #D97706; }
+  .diff.hard { background: #DC2626; }
+  .hint {
+    font-size: 14px;
+    color: #9CA3AF;
+    margin-top: 12px;
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <h1 id="title">準備開始</h1>
+  <div class="meta" id="meta"></div>
+  <div id="player"></div>
+  <div class="lyrics-box">
+    <div class="upper" id="upper"></div>
+    <div class="stars" id="stars"></div>
+    <div class="count" id="count"></div>
+    <div class="answer" id="answer"></div>
+  </div>
+  <div class="controls">
+    <button onclick="nextSong()">下一題</button>
+    <button onclick="playCurrent()">播放 / 暫停</button>
+    <button class="secondary" onclick="reveal()">揭曉答案</button>
+  </div>
+  <div class="hint">播到猜的段落會自動暫停。架在 GitHub Pages 後嵌入才會正常。</div>
+</div>
+
+<script>
+const songs = [
+  {title:"晴天", artist:"周杰倫", year:2003, genre:"華語流行", yt:"DYptgVvkVLQ", start:56, upper:"我想起花瓣試著掉落", ans:"為你翹課的那一天", diff:"簡單"},
+  {title:"七里香", artist:"周杰倫", year:2004, genre:"華語流行", yt:"Bbp9ZaJD_eA", start:80, upper:"你說你捨不得吃掉這一種感覺", ans:"雨下整夜我的愛溢位就像雨水", diff:"簡單"},
+  {title:"稻香", artist:"周杰倫", year:2008, genre:"華語流行", yt:"sHD_z90ZKV0", start:49, upper:"我們是不是該知足", ans:"珍惜一切就算沒有擁有", diff:"中等"},
+  {title:"告白氣球", artist:"周杰倫", year:2016, genre:"華語流行", yt:"bu7nU9Mhpyo", start:29, upper:"花店玫瑰 名字寫錯誰", ans:"告白氣球 風吹到對街", diff:"簡單"},
+  {title:"聽媽媽的話", artist:"周杰倫", year:2006, genre:"華語流行", yt:"_B8RaLCNUZw", start:36, upper:"將來大家看的都是我畫的漫畫", ans:"大家唱的都是我寫的歌", diff:"中等"},
+  {title:"小幸運", artist:"田馥甄", year:2015, genre:"華語流行", yt:"Kg-mW8SyNVg", start:62, upper:"是生命最好的事情", ans:"也許當時忙著微笑和哭泣", diff:"中等"},
+  {title:"遇見", artist:"孫燕姿", year:2003, genre:"華語流行", yt:"m4nu_F_9dWU", start:53, upper:"未來卻不能因此安排", ans:"陰天 傍晚 車窗外", diff:"簡單"},
+  {title:"王妃", artist:"蕭敬騰", year:2009, genre:"華語流行", yt:"qnDlH_S4Fak", start:61, upper:"彎刀一般的眉 捍衛你的秘密花園", ans:"夜太美 儘管再危險 總有人黑著眼匠熬著夜", diff:"中等"},
+  {title:"我愛台妹", artist:"MC HotDog", year:2006, genre:"饒舌", yt:"ZQ8mn5fS5_M", start:55, upper:"如果是你肚子大我帶你去看順風婦產科", ans:"我愛台妹 台妹愛我", diff:"簡單"},
+  {title:"差不多先生", artist:"MC HotDog", year:2008, genre:"饒舌", yt:"mrqKvu-rqIc", start:111, upper:"繼續吧 繼續瞎子摸象吧 有差嗎", ans:"我是差不多先生 我的差不多是天生", diff:"中等"},
+  {title:"改變", artist:"MC HotDog", year:2019, genre:"饒舌", yt:"o-fS7tmhLNU", start:62, upper:"改變你 改變我 誰點起這把火", ans:"改變你 改變我 這條路走不到盡頭", diff:"中等"},
+  {title:"歹性底", artist:"頑童MJ116", year:2018, genre:"饒舌", yt:"2LbXeDMAvdc", start:38, upper:"我丟係歹性底 Yeah yeah", ans:"我丟係歹性底 恍爸丟歹性底", diff:"中等"},
+  {title:"鄉下來的", artist:"玖壹壹", year:2018, genre:"饒舌", yt:"-BI3q7C0qEg", start:17, upper:"看得到的恍爸全都拿", ans:"親像颱風掃掉全夥伙", diff:"簡單"},
+  {title:"史詩", artist:"蛋堡", year:2013, genre:"饒舌", yt:"Q9uTyjJQ0VU", start:84, upper:"當我無技可施忘掉一切放手一搏", ans:"如果這是我此生寫的最後一首饒舌歌", diff:"困難"},
+  {title:"一個人", artist:"陳零九 feat. 熊仔", year:2018, genre:"饒舌", yt:"7dmfJmQa59I", start:42, upper:"少了你的空間很剛好", ans:"收在抽屜裡的合照 你的微笑", diff:"中等"},
+  {title:"家後", artist:"江蕞", year:2001, genre:"台語", yt:"KAntP2xs8FE", start:73, upper:"阮將青春嫁置恍兜", ans:"人情世事已經看透透 有啥人比你卡重要", diff:"困難"},
+  {title:"浪流連", artist:"茄子蛋", year:2018, genre:"台語", yt:"3Y0Ut5ozaKs", start:5, upper:"欲怎樣開花", ans:"少年家怎樣落地", diff:"簡單"},
+  {title:"樹枝孤鳥", artist:"伍佰", year:1998, genre:"台語", yt:"ObSPLQ-1fJI", start:74, upper:"為何", ans:"堂堂男兒 無路用", diff:"簡單"},
+  {title:"舞女", artist:"黃乙玲", year:2002, genre:"台語", yt:"tyjFYbElIP4", start:59, upper:"暗暗流著目屎也是格甲笑咳咳", ans:"阿…來來來來跳舞", diff:"簡單"},
+  {title:"流浪到淡水", artist:"金門王 & 李炳輝", year:1997, genre:"台語", yt:"9plPMDcD4dU", start:20, upper:"有緣 無緣 大家來作伙", ans:"燒酒喝一杯", diff:"簡單"},
+  {title:"望春風", artist:"陶喆", year:1997, genre:"閩南改編", yt:"vqgR5lOeKnY", start:112, upper:"心內彈琵琶", ans:"誰說女人心難猜", diff:"中等"},
+  {title:"我愛雨夜花", artist:"S.H.E", year:2010, genre:"閩南改編", yt:"nDdGUuWxXGE", start:53, upper:"阿公自己改編的歌", ans:"這條歌陪我到大漢 常常哼著伊唱", diff:"中等"},
+  {title:"倭強", artist:"五月天", year:2004, genre:"搖滾", yt:"R2s-H_crYkc", start:78, upper:"在我活的地方", ans:"我和我最後的倭強", diff:"簡單"},
+  {title:"知足", artist:"五月天", year:2005, genre:"搖滾", yt:"_o0oeyCtoFA", start:53, upper:"總是不能懂 不能覺得足夠", ans:"如果我愛上 你的笑容", diff:"簡單"},
+  {title:"Last Dance", artist:"伍佰", year:1996, genre:"搖滾", yt:"7jYDYon4sGQ", start:56, upper:"明天我要離開", ans:"你給的愛 無助的等待", diff:"簡單"},
+  {title:"日不落", artist:"蔡依林", year:2007, genre:"舞曲", yt:"1GA8z-Wliew", start:40, upper:"心偷偷的放晴", ans:"祈禱你像 英勇的禁衛軍", diff:"中等"},
+  {title:"舞孃", artist:"蔡依林", year:2006, genre:"舞曲", yt:"0EN3MnGEBXk", start:39, upper:"讓那些畫面再出現", ans:"旋轉 跳躍 我閉著眼", diff:"簡單"},
+  {title:"童話", artist:"光良", year:2005, genre:"抒情", yt:"bBcp_ljCBGU", start:41, upper:"是不是我又做錯了什麼?", ans:"你哭著對我說 童話裡都是騙人的", diff:"中等"},
+  {title:"小情歌", artist:"蘇打綠", year:2006, genre:"抒情", yt:"in8NNzwFa-s", start:73, upper:"腳邊的空氣轉了", ans:"這是一首簡單的小情歌", diff:"簡單"},
+  {title:"健康歌", artist:"范曉萱", year:1997, genre:"兒歌", yt:"21u1_SRIkyI", start:15, upper:"左三圈 右三圈 脖子扭扭", ans:"早睡早起 咱們來做運動", diff:"簡單"},
+  {title:"我愛洗澡", artist:"范曉萱", year:1996, genre:"兒歌", yt:"AjFdJZF2kVg", start:7, upper:"嚕啦啦嚕啦啦", ans:"嚕啦嚕啦嚕啦嚕啦嚕啦咧", diff:"簡單"},
+  {title:"稍息立正站好", artist:"范曉萱", year:1996, genre:"兒歌", yt:"E5_d31nO860", start:23, upper:"人人多少都有些壞習慣", ans:"今天這樣 明天一樣 怎麼辦?", diff:"中等"},
+  {title:"小叮噼", artist:"范曉萱", year:1996, genre:"兒歌", yt:"smursYQRwgA", start:19, upper:"如果我有仙女棒", ans:"還要變個都是漫畫 巧克力和玩具的家", diff:"中等"},
+  {title:"橄欖樹", artist:"孫燕姿", year:2002, genre:"校園", yt:"B53Tl7LhtzY", start:33, upper:"我的故鄉在遠方", ans:"為什麼流浪?", diff:"簡單"},
+  {title:"龍的傳人", artist:"王力宏", year:2000, genre:"校園", yt:"s8T5hu3uz7c", start:32, upper:"它的名字就叫長江", ans:"遙遠的東方有一條河", diff:"簡單"},
+  {title:"外婆的澎湖灣", artist:"任賢齊", year:2015, genre:"校園", yt:"xp_f6ttnVqU", start:52, upper:"有個腳印兩對半", ans:"那是外婆拱著杖", diff:"簡單"},
+  {title:"夢田", artist:"S.H.E", year:2009, genre:"校園", yt:"AK2gTrAsfGc", start:7, upper:"啦啦啦啦啦啦啦", ans:"當你在 灰心失落", diff:"中等"},
+  {title:"光陰的故事", artist:"羅大佑", year:2020, genre:"校園", yt:"bqozDatzeAA", start:157, upper:"也不是舊日熟悉的你", ans:"流水它帶走光陰的故事 改變了我們", diff:"中等"}
+];
+
+let player;
+let current = null;
+let used = new Set();
+let segmentEnd = 0;
+
+// Load YouTube API
+const tag = document.createElement('script');
+tag.src = "https://www.youtube.com/iframe_api";
+const firstScriptTag = document.getElementsByTagName('script')[0];
+firstScriptTag.parentNode.insertBefore(tag, firstScriptTag);
+
+function onYouTubeIframeAPIReady() {
+  player = new YT.Player('player', {
+    height: '360',
+    width: '640',
+    videoId: '',
+    playerVars: { rel: 0, modestbranding: 1 },
+    events: { 'onReady': onPlayerReady, 'onStateChange': onPlayerStateChange }
+  });
+}
+
+function onPlayerReady() {
+  // ready
+}
+
+function onPlayerStateChange(event) {
+  if (event.data === YT.PlayerState.PLAYING) {
+    checkPause();
+  }
+}
+
+function checkPause() {
+  if (!player || !current) return;
+  const interval = setInterval(() => {
+    if (!player.getCurrentTime) return;
+    const t = player.getCurrentTime();
+    if (t >= segmentEnd) {
+      player.pauseVideo();
+      clearInterval(interval);
+    }
+  }, 200);
+}
+
+function nextSong() {
+  if (used.size >= songs.length) used.clear();
+  let idx;
+  do { idx = Math.floor(Math.random() * songs.length); } while (used.has(idx));
+  used.add(idx);
+  current = songs[idx];
+  showSong(current);
+}
+
+function showSong(song) {
+  document.getElementById("title").textContent = song.title;
+  const diffClass = song.diff === "簡單" ? "easy" : song.diff === "中等" ? "med" : "hard";
+  document.getElementById("meta").innerHTML = `${song.artist} · ${song.year} · ${song.genre} <span class="diff ${diffClass}">${song.diff}</span>`;
+  document.getElementById("upper").textContent = song.upper;
+  const cnt = charCount(song.ans);
+  document.getElementById("stars").textContent = "☆".repeat(Math.min(cnt, 10));
+  document.getElementById("count").textContent = cnt + " 字";
+  document.getElementById("answer").style.display = "none";
+  document.getElementById("answer").textContent = song.ans;
+  // Prepare player but don't autoplay
+  if (player && player.loadVideoById) {
+    player.loadVideoById({ videoId: song.yt, startSeconds: song.start });
+    player.pauseVideo();
+  }
+  segmentEnd = song.start + 18; // pause after ~18 seconds of the segment
+}
+
+function playCurrent() {
+  if (!player || !current) return;
+  const state = player.getPlayerState();
+  if (state === YT.PlayerState.PLAYING) {
+    player.pauseVideo();
+  } else {
+    player.seekTo(current.start, true);
+    player.playVideo();
+  }
+}
+
+function reveal() {
+  if (!current) return;
+  document.getElementById("answer").style.display = "block";
+}
+
+function charCount(str) {
+  return (str || "").replace(/\s+/g, "").length;
+}
+
+// Start with one
+nextSong();
+</script>
+</body>
+</html>
