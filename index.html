@@ -28,9 +28,12 @@
   .controls { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; margin-top: 20px; }
   button { background: #B45309; color: white; border: none; padding: 14px 28px; font-size: 18px; font-weight: 600; border-radius: 10px; cursor: pointer; }
   button.secondary { background: #E5E7EB; color: #111827; }
+  button.small { padding: 10px 16px; font-size: 16px; }
   .diff { display: inline-block; padding: 4px 12px; border-radius: 20px; font-size: 14px; font-weight: 600; color: white; margin-left: 8px; }
   .diff.easy { background: #059669; } .diff.med { background: #D97706; } .diff.hard { background: #DC2626; }
   .hint { font-size: 14px; color: #9CA3AF; margin-top: 12px; }
+  .adjust { margin-top: 12px; font-size: 14px; color: #6B7280; }
+  .time-display { font-family: monospace; font-weight: 700; color: #B45309; }
 </style>
 </head>
 <body>
@@ -49,11 +52,18 @@
     <button onclick="playCurrent()">播放 / 暫停</button>
     <button class="secondary" onclick="reveal()">揭曉答案</button>
   </div>
-  <div class="hint">從上一句前約 20 秒開始播，播到上一句結束停。答案只會在點揭曉才出現。</div>
+  <div class="adjust">
+    停點微調：
+    <button class="small secondary" onclick="adjustEnd(-2)">-2秒</button>
+    <button class="small secondary" onclick="adjustEnd(-1)">-1秒</button>
+    <button class="small secondary" onclick="adjustEnd(1)">+1秒</button>
+    <button class="small secondary" onclick="adjustEnd(2)">+2秒</button>
+    <span class="time-display" id="timeInfo"></span>
+  </div>
+  <div class="hint">從上一句前約 20 秒開始播，播到上一句結束停。停錯可用上方按鈕微調。</div>
 </div>
 
 <script>
-// start = 上一句開始秒數, end = 上一句結束秒數 (答案開始前)
 const songs = [
   {title:"晴天", artist:"周杰倫", year:2003, genre:"華語流行", yt:"DYptgVvkVLQ", start:53, end:56.2, upper:"我想起花瓣試著掉落", ans:"為你翹課的那一天", diff:"簡單"},
   {title:"七里香", artist:"周杰倫", year:2004, genre:"華語流行", yt:"Bbp9ZaJD_eA", start:80, end:83.5, upper:"你說你捨不得吃掉這一種感覺", ans:"雨下整夜我的愛溢位就像雨水", diff:"簡單"},
@@ -99,6 +109,7 @@ let player = null;
 let current = null;
 let used = new Set();
 let ready = false;
+let pauseTimer = null;
 
 const tag = document.createElement('script');
 tag.src = "https://www.youtube.com/iframe_api";
@@ -111,20 +122,51 @@ function onYouTubeIframeAPIReady() {
     playerVars: { rel: 0, modestbranding: 1, origin: location.origin },
     events: {
       onReady: () => { ready = true; nextSong(); },
-      onStateChange: (e) => { if (e.data === YT.PlayerState.PLAYING) watchAndPause(); }
+      onStateChange: onState
     }
   });
 }
 
-function watchAndPause() {
-  if (!current) return;
-  const id = setInterval(() => {
-    if (!player || !player.getCurrentTime) return;
-    if (player.getCurrentTime() >= current.end - 0.5) {
+function onState(e) {
+  if (e.data === YT.PlayerState.PLAYING) {
+    schedulePause();
+  } else if (e.data === YT.PlayerState.PAUSED || e.data === YT.PlayerState.ENDED) {
+    clearTimeout(pauseTimer);
+  }
+}
+
+function schedulePause() {
+  clearTimeout(pauseTimer);
+  if (!player || !current) return;
+  const now = player.getCurrentTime();
+  const remain = (current.end - 0.4) - now;
+  if (remain <= 0) {
+    player.pauseVideo();
+    return;
+  }
+  pauseTimer = setTimeout(() => {
+    if (player && player.getCurrentTime() >= current.end - 0.6) {
       player.pauseVideo();
-      clearInterval(id);
+    } else {
+      schedulePause();
     }
-  }, 50);
+  }, Math.max(50, remain * 1000));
+  updateTimeInfo();
+}
+
+function updateTimeInfo() {
+  if (!current) return;
+  const t = player && player.getCurrentTime ? player.getCurrentTime().toFixed(1) : '-';
+  document.getElementById('timeInfo').textContent = ` 現在 ${t}s / 停點 ${current.end.toFixed(1)}s`;
+}
+
+function adjustEnd(delta) {
+  if (!current) return;
+  current.end = Math.max(current.start + 1, current.end + delta);
+  updateTimeInfo();
+  if (player && player.getPlayerState() === YT.PlayerState.PLAYING) {
+    schedulePause();
+  }
 }
 
 function nextSong() {
@@ -147,13 +189,11 @@ function showSong(song) {
   document.getElementById("count").textContent = cnt + " 字";
   document.getElementById("answer").style.display = "none";
   document.getElementById("answer").textContent = song.ans;
+  updateTimeInfo();
 
   const playFrom = Math.max(0, song.start - 20);
   if (player && player.cueVideoById) {
-    player.cueVideoById({
-      videoId: song.yt,
-      startSeconds: playFrom
-    });
+    player.cueVideoById({ videoId: song.yt, startSeconds: playFrom });
   }
 }
 
@@ -172,6 +212,8 @@ function playCurrent() {
 function reveal() {
   if (current) document.getElementById("answer").style.display = "block";
 }
+
+setInterval(updateTimeInfo, 500);
 </script>
 </body>
 </html>
