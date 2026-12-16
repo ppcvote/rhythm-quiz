@@ -97,16 +97,7 @@ const songs = [
 
 let current = null;
 let used = new Set();
-let player = null;
-let segmentEnd = 0;
-
-const tag = document.createElement('script');
-tag.src = "https://www.youtube.com/iframe_api";
-document.head.appendChild(tag);
-
-function onYouTubeIframeAPIReady() {
-  nextSong();
-}
+let pauseTimer = null;
 
 function nextSong() {
   if (used.size >= songs.length) used.clear();
@@ -127,54 +118,30 @@ function showSong(song) {
   document.getElementById("count").textContent = cnt + " 字";
   document.getElementById("answer").style.display = "none";
   document.getElementById("answer").textContent = song.ans;
-  segmentEnd = song.start + 18;
 
   const wrap = document.getElementById("player-wrap");
-  wrap.innerHTML = '';
-  const div = document.createElement('div');
-  div.id = 'yt-player';
-  wrap.appendChild(div);
-
-  player = new YT.Player('yt-player', {
-    height: '360',
-    width: '640',
-    videoId: song.yt,
-    playerVars: {
-      start: song.start,
-      rel: 0,
-      modestbranding: 1,
-      origin: location.origin
-    },
-    events: {
-      onReady: (e) => { e.target.pauseVideo(); },
-      onStateChange: (e) => {
-        if (e.data === YT.PlayerState.PLAYING) {
-          const t = setInterval(() => {
-            if (e.target.getCurrentTime() >= segmentEnd) {
-              e.target.pauseVideo();
-              clearInterval(t);
-            }
-          }, 300);
-        }
-      }
-    }
-  });
+  wrap.innerHTML = `<iframe id="ytframe" src="https://www.youtube.com/embed/${song.yt}?start=${song.start}&enablejsapi=1&rel=0&modestbranding=1" allow="autoplay; encrypted-media" allowfullscreen></iframe>`;
 }
 
 function playCurrent() {
-  if (!player || !current) return;
-  const st = player.getPlayerState();
-  if (st === YT.PlayerState.PLAYING) {
-    player.pauseVideo();
-  } else {
-    player.seekTo(current.start, true);
-    player.playVideo();
-  }
+  if (!current) return;
+  const frame = document.getElementById("ytframe");
+  if (!frame) return;
+  // Reload with autoplay to start from the timestamp
+  frame.src = `https://www.youtube.com/embed/${current.yt}?start=${current.start}&autoplay=1&enablejsapi=1&rel=0&modestbranding=1`;
+  // Auto pause after ~18s
+  if (pauseTimer) clearTimeout(pauseTimer);
+  pauseTimer = setTimeout(() => {
+    // Best effort: reload without autoplay to stop
+    frame.src = `https://www.youtube.com/embed/${current.yt}?start=${current.start}&enablejsapi=1&rel=0&modestbranding=1`;
+  }, 18000);
 }
 
 function reveal() {
   if (current) document.getElementById("answer").style.display = "block";
 }
+
+nextSong();
 </script>
 </body>
 </html>
