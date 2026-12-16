@@ -49,7 +49,7 @@
     <button onclick="playCurrent()">播放 / 暫停</button>
     <button class="secondary" onclick="reveal()">揭曉答案</button>
   </div>
-  <div class="hint">播放後從正確秒數開始，到猜的地方自動停</div>
+  <div class="hint">只播上一句，到空星前停。答案只會在你點揭曉才出現。</div>
 </div>
 
 <script>
@@ -110,34 +110,24 @@ function onYouTubeIframeAPIReady() {
     width: '640',
     playerVars: { rel: 0, modestbranding: 1, origin: location.origin },
     events: {
-      onReady: () => {
-        ready = true;
-        nextSong();
-      },
-      onStateChange: onPlayerStateChange
+      onReady: () => { ready = true; nextSong(); },
+      onStateChange: (e) => { if (e.data === YT.PlayerState.PLAYING) watchAndPause(); }
     }
   });
-}
-
-function onPlayerStateChange(e) {
-  if (e.data === YT.PlayerState.PLAYING) {
-    watchAndPause();
-  }
 }
 
 function watchAndPause() {
   const id = setInterval(() => {
     if (!player || !player.getCurrentTime) return;
-    const t = player.getCurrentTime();
-    if (t >= segmentEnd) {
+    if (player.getCurrentTime() >= segmentEnd) {
       player.pauseVideo();
       clearInterval(id);
     }
-  }, 200);
+  }, 150);
 }
 
 function nextSong() {
-  if (!ready) { setTimeout(nextSong, 300); return; }
+  if (!ready) { setTimeout(nextSong, 200); return; }
   if (used.size >= songs.length) used.clear();
   let idx;
   do { idx = Math.floor(Math.random() * songs.length); } while (used.has(idx));
@@ -156,10 +146,14 @@ function showSong(song) {
   document.getElementById("count").textContent = cnt + " 字";
   document.getElementById("answer").style.display = "none";
   document.getElementById("answer").textContent = song.ans;
-  segmentEnd = song.start + 20; // play ~20 seconds of the segment
+  segmentEnd = song.start + 12; // shorter, stop before answer usually
 
   if (player && player.cueVideoById) {
-    player.cueVideoById({ videoId: song.yt, startSeconds: song.start });
+    player.cueVideoById({
+      videoId: song.yt,
+      startSeconds: song.start,
+      endSeconds: song.start + 12
+    });
   }
 }
 
