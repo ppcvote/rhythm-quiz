@@ -15,8 +15,7 @@
   .container { width: 100%; max-width: 900px; text-align: center; }
   h1 { font-size: 32px; color: #B45309; margin-bottom: 8px; font-weight: 700; }
   .meta { font-size: 18px; color: #6B7280; margin-bottom: 16px; }
-  #player-wrap { margin: 16px auto; width: 100%; max-width: 640px; min-height: 360px; background: #111; border-radius: 12px; overflow: hidden; }
-  #player-wrap iframe { width: 100%; height: 360px; border: none; }
+  #player { margin: 16px auto; width: 100%; max-width: 640px; min-height: 360px; background: #111; border-radius: 12px; }
   .lyrics-box {
     background: #FFF; border: 1px solid #E5E7EB; border-radius: 16px;
     padding: 32px 24px; margin: 16px 0; min-height: 200px;
@@ -38,7 +37,7 @@
 <div class="container">
   <h1 id="title">載入中...</h1>
   <div class="meta" id="meta"></div>
-  <div id="player-wrap"></div>
+  <div id="player"></div>
   <div class="lyrics-box">
     <div class="upper" id="upper"></div>
     <div class="stars" id="stars"></div>
@@ -50,7 +49,7 @@
     <button onclick="playCurrent()">播放 / 暫停</button>
     <button class="secondary" onclick="reveal()">揭曉答案</button>
   </div>
-  <div class="hint">點播放後會從該段開始，約 18 秒後自動暫停</div>
+  <div class="hint">播放後從正確秒數開始，到猜的地方自動停</div>
 </div>
 
 <script>
@@ -95,11 +94,50 @@ const songs = [
   {title:"光陰的故事", artist:"羅大佑", year:2020, genre:"校園", yt:"bqozDatzeAA", start:157, upper:"也不是舊日熟悉的你", ans:"流水它帶走光陰的故事 改變了我們", diff:"中等"}
 ];
 
+let player = null;
 let current = null;
 let used = new Set();
-let pauseTimer = null;
+let segmentEnd = 0;
+let ready = false;
+
+const tag = document.createElement('script');
+tag.src = "https://www.youtube.com/iframe_api";
+document.head.appendChild(tag);
+
+function onYouTubeIframeAPIReady() {
+  player = new YT.Player('player', {
+    height: '360',
+    width: '640',
+    playerVars: { rel: 0, modestbranding: 1, origin: location.origin },
+    events: {
+      onReady: () => {
+        ready = true;
+        nextSong();
+      },
+      onStateChange: onPlayerStateChange
+    }
+  });
+}
+
+function onPlayerStateChange(e) {
+  if (e.data === YT.PlayerState.PLAYING) {
+    watchAndPause();
+  }
+}
+
+function watchAndPause() {
+  const id = setInterval(() => {
+    if (!player || !player.getCurrentTime) return;
+    const t = player.getCurrentTime();
+    if (t >= segmentEnd) {
+      player.pauseVideo();
+      clearInterval(id);
+    }
+  }, 200);
+}
 
 function nextSong() {
+  if (!ready) { setTimeout(nextSong, 300); return; }
   if (used.size >= songs.length) used.clear();
   let idx;
   do { idx = Math.floor(Math.random() * songs.length); } while (used.has(idx));
@@ -118,30 +156,27 @@ function showSong(song) {
   document.getElementById("count").textContent = cnt + " 字";
   document.getElementById("answer").style.display = "none";
   document.getElementById("answer").textContent = song.ans;
+  segmentEnd = song.start + 20; // play ~20 seconds of the segment
 
-  const wrap = document.getElementById("player-wrap");
-  wrap.innerHTML = `<iframe id="ytframe" src="https://www.youtube.com/embed/${song.yt}?start=${song.start}&enablejsapi=1&rel=0&modestbranding=1" allow="autoplay; encrypted-media" allowfullscreen></iframe>`;
+  if (player && player.cueVideoById) {
+    player.cueVideoById({ videoId: song.yt, startSeconds: song.start });
+  }
 }
 
 function playCurrent() {
-  if (!current) return;
-  const frame = document.getElementById("ytframe");
-  if (!frame) return;
-  // Reload with autoplay to start from the timestamp
-  frame.src = `https://www.youtube.com/embed/${current.yt}?start=${current.start}&autoplay=1&enablejsapi=1&rel=0&modestbranding=1`;
-  // Auto pause after ~18s
-  if (pauseTimer) clearTimeout(pauseTimer);
-  pauseTimer = setTimeout(() => {
-    // Best effort: reload without autoplay to stop
-    frame.src = `https://www.youtube.com/embed/${current.yt}?start=${current.start}&enablejsapi=1&rel=0&modestbranding=1`;
-  }, 18000);
+  if (!player || !current) return;
+  const st = player.getPlayerState();
+  if (st === YT.PlayerState.PLAYING) {
+    player.pauseVideo();
+  } else {
+    player.seekTo(current.start, true);
+    player.playVideo();
+  }
 }
 
 function reveal() {
   if (current) document.getElementById("answer").style.display = "block";
 }
-
-nextSong();
 </script>
 </body>
 </html>
