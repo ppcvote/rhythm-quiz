@@ -78,7 +78,7 @@ const songs = [
   {title:"望春風", artist:"陶喆", year:1997, genre:"閩南改編", yt:"vqgR5lOeKnY", start:112, end:115.5, upper:"心內彈琵琶", ans:"誰說女人心難猜", diff:"中等"},
   {title:"我愛雨夜花", artist:"S.H.E", year:2010, genre:"閩南改編", yt:"nDdGUuWxXGE", start:53, end:56.5, upper:"阿公自己改編的歌", ans:"這條歌陪我到大漢 常常哼著伊唱", diff:"中等"},
   {title:"倭強", artist:"五月天", year:2004, genre:"搖滾", yt:"R2s-H_crYkc", start:78, end:81.5, upper:"在我活的地方", ans:"我和我最後的倭強", diff:"簡單"},
-  {title:"知足", artist:"五月天", year:2005, genre:"搖滾", yt:"_o0oeyCtoFA", start:46, end:54, upper:"總是不能懂 不能覺得足夠", ans:"如果我愛上 你的笑容", diff:"簡單"},
+  {title:"知足", artist:"五月天", year:2005, genre:"搖滾", yt:"_o0oeyCtoFA", start:53, end:64, upper:"總是不能懂 不能覺得足夠", ans:"如果我愛上 你的笑容", diff:"簡單"},
   {title:"Last Dance", artist:"伍佰", year:1996, genre:"搖滾", yt:"7jYDYon4sGQ", start:56, end:59.5, upper:"明天我要離開", ans:"你給的愛 無助的等待", diff:"簡單"},
   {title:"日不落", artist:"蔡依林", year:2007, genre:"舞曲", yt:"1GA8z-Wliew", start:40, end:43.5, upper:"心偷偷的放晴", ans:"祈禱你像 英勇的禁衛軍", diff:"中等"},
   {title:"舞孃", artist:"蔡依林", year:2006, genre:"舞曲", yt:"0EN3MnGEBXk", start:39, end:42.5, upper:"讓那些畫面再出現", ans:"旋轉 跳躍 我閉著眼", diff:"簡單"},
@@ -120,7 +120,6 @@ function watchAndPause() {
   if (!current) return;
   const id = setInterval(() => {
     if (!player || !player.getCurrentTime) return;
-    // 提前 0.3 秒停，避免答案被唱出來
     if (player.getCurrentTime() >= current.end - 0.3) {
       player.pauseVideo();
       clearInterval(id);
