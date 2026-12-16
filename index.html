@@ -73,7 +73,7 @@ const songs = [
   {title:"家後", artist:"江蕞", year:2001, genre:"台語", yt:"KAntP2xs8FE", start:73, end:76.5, upper:"阮將青春嫁置恍兜", ans:"人情世事已經看透透 有啥人比你卡重要", diff:"困難"},
   {title:"浪流連", artist:"茄子蛋", year:2018, genre:"台語", yt:"3Y0Ut5ozaKs", start:5, end:8.5, upper:"欲怎樣開花", ans:"少年家怎樣落地", diff:"簡單"},
   {title:"樹枝孤鳥", artist:"伍佰", year:1998, genre:"台語", yt:"ObSPLQ-1fJI", start:74, end:76.2, upper:"為何", ans:"堂堂男兒 無路用", diff:"簡單"},
-  {title:"舞女", artist:"黃乙玲", year:2002, genre:"台語", yt:"tyjFYbElIP4", start:59, end:62.5, upper:"暗暗流著目屎也是格甲笑咳咳", ans:"阿…來來來來跳舞", diff:"簡單"},
+  {title:"舞女", artist:"黃乙玲", year:2002, genre:"台語", yt:"tyjFYbElIP4", start:54, end:59.5, upper:"暗暗流著目屎也是格甲笑咳咳", ans:"阿…來來來來跳舞", diff:"簡單"},
   {title:"流浪到淡水", artist:"金門王 & 李炳輝", year:1997, genre:"台語", yt:"9plPMDcD4dU", start:20, end:23.5, upper:"有緣 無緣 大家來作伙", ans:"燒酒喝一杯", diff:"簡單"},
   {title:"望春風", artist:"陶喆", year:1997, genre:"閩南改編", yt:"vqgR5lOeKnY", start:112, end:115.5, upper:"心內彈琵琶", ans:"誰說女人心難猜", diff:"中等"},
   {title:"我愛雨夜花", artist:"S.H.E", year:2010, genre:"閩南改編", yt:"nDdGUuWxXGE", start:53, end:56.5, upper:"阿公自己改編的歌", ans:"這條歌陪我到大漢 常常哼著伊唱", diff:"中等"},
@@ -120,7 +120,8 @@ function watchAndPause() {
   if (!current) return;
   const id = setInterval(() => {
     if (!player || !player.getCurrentTime) return;
-    if (player.getCurrentTime() >= current.end - 0.3) {
+    // 提前 0.5 秒停，避免答案被唱出來
+    if (player.getCurrentTime() >= current.end - 0.5) {
       player.pauseVideo();
       clearInterval(id);
     }
