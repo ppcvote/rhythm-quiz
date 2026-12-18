@@ -1,1 +1,465 @@
-PLACEHOLDER_FULL_CONTENT
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>50 首歌節奏遊戲</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang TC", "Microsoft JhengHei", sans-serif;
+    background: #FDFCFB;
+    color: #111827;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+  .container {
+    width: 100%;
+    max-width: 1100px;
+    text-align: center;
+  }
+  h1 {
+    font-size: 28px;
+    color: #B45309;
+    margin-bottom: 8px;
+    font-weight: 700;
+  }
+  .meta {
+    font-size: 16px;
+    color: #6B7280;
+    margin-bottom: 20px;
+  }
+  .lyrics-box {
+    background: #FFFFFF;
+    border: 1px solid #E5E7EB;
+    border-radius: 16px;
+    padding: 40px 30px;
+    margin: 20px 0;
+    min-height: 280px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.04);
+  }
+  .upper {
+    font-size: 42px;
+    font-weight: 700;
+    line-height: 1.4;
+    margin-bottom: 24px;
+    color: #111827;
+  }
+  .stars {
+    font-size: 48px;
+    letter-spacing: 4px;
+    color: #9CA3AF;
+    margin: 10px 0;
+  }
+  .count {
+    font-size: 24px;
+    font-weight: 700;
+    color: #B45309;
+    margin-top: 8px;
+  }
+  .answer {
+    font-size: 42px;
+    font-weight: 700;
+    color: #059669;
+    margin-top: 16px;
+    display: none;
+  }
+  .controls {
+    display: flex;
+    gap: 16px;
+    justify-content: center;
+    flex-wrap: wrap;
+    margin-top: 24px;
+  }
+  button {
+    background: #B45309;
+    color: white;
+    border: none;
+    padding: 16px 32px;
+    font-size: 20px;
+    font-weight: 600;
+    border-radius: 12px;
+    cursor: pointer;
+    transition: background 0.2s;
+  }
+  button:hover { background: #92400E; }
+  button.secondary {
+    background: #E5E7EB;
+    color: #111827;
+  }
+  button.secondary:hover { background: #D1D5DB; }
+  #player-container {
+    margin: 20px 0;
+    width: 100%;
+    max-width: 640px;
+  }
+  iframe {
+    width: 100%;
+    height: 360px;
+    border-radius: 12px;
+    border: none;
+  }
+  .diff {
+    display: inline-block;
+    padding: 4px 12px;
+    border-radius: 20px;
+    font-size: 14px;
+    font-weight: 600;
+    color: white;
+    margin-left: 8px;
+  }
+  .diff.easy { background: #059669; }
+  .diff.med { background: #D97706; }
+  .diff.hard { background: #DC2626; }
+  .hint {
+    font-size: 14px;
+    color: #9CA3AF;
+    margin-top: 12px;
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <h1 id="title">準備開始</h1>
+  <div class="meta" id="meta"></div>
+  <div id="player"></div>
+  <div class="lyrics-box">
+    <div class="upper" id="upper"></div>
+    <div class="stars" id="stars"></div>
+    <div class="count" id="count"></div>
+    <div class="answer" id="answer"></div>
+  </div>
+  <div class="controls">
+    <button onclick="nextSong()">下一題</button>
+    <button onclick="playCurrent()">播放 / 暫停</button>
+    <button class="secondary" onclick="reveal()">揭曉答案</button>
+  </div>
+  <div class="countdown-wrap" style="width:100%; max-width:640px; margin:10px auto; background:#E5E7EB; border-radius:8px; height:24px; position:relative; overflow:hidden;">
+    <div id="countdownFill" style="height:100%; width:0%; background:#B45309; transition:width 0.1s;"></div>
+    <div id="countdownSec" style="position:absolute; top:0; left:0; right:0; text-align:center; line-height:24px; font-weight:700; color:#111827;">-- 秒</div>
+  </div>
+  <div class="controls">
+    <button class="secondary" onclick="adjustEnd(-2)">-2s</button>
+    <button class="secondary" onclick="adjustEnd(-1)">-1s</button>
+    <button class="secondary" onclick="adjustEnd(1)">+1s</button>
+    <button class="secondary" onclick="adjustEnd(2)">+2s</button>
+  </div>
+  <div class="hint">播到猜的段落會自動暫停。可用 ± 按鈕微調結束時間。架在 GitHub Pages 後嵌入才會正常。</div>
+  <div style="margin-top:20px;">
+    <button class="secondary" onclick="toggleList()">📋 歌曲列表（展開／收合）</button>
+  </div>
+  <div id="songListPanel" style="display:none; width:100%; max-width:900px; margin:16px auto; text-align:left; background:#FFFFFF; border:1px solid #E5E7EB; border-radius:12px; padding:16px; max-height:420px; overflow-y:auto; box-shadow:0 2px 10px rgba(0,0,0,0.04);">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+      <strong style="font-size:18px;">目前歌曲列表（共 <span id="songCount">0</span> 首）</strong>
+      <button class="secondary" style="padding:8px 16px; font-size:14px;" onclick="resetSongs()">重置為預設</button>
+    </div>
+    <div id="songList"></div>
+    <div style="margin-top:20px; padding-top:16px; border-top:1px solid #E5E7EB;">
+      <strong style="font-size:16px;">加入新歌</strong>
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:8px; font-size:14px;">
+        <input id="newTitle" placeholder="歌名" style="padding:8px; border:1px solid #D1D5DB; border-radius:8px;">
+        <input id="newArtist" placeholder="歌手" style="padding:8px; border:1px solid #D1D5DB; border-radius:8px;">
+        <input id="newYear" placeholder="年份 (如 2024)" type="number" style="padding:8px; border:1px solid #D1D5DB; border-radius:8px;">
+        <input id="newGenre" placeholder="曲風" style="padding:8px; border:1px solid #D1D5DB; border-radius:8px;">
+        <input id="newYt" placeholder="YouTube ID (如 d9ktAt-Gg2k)" style="padding:8px; border:1px solid #D1D5DB; border-radius:8px; grid-column:span 2;">
+        <input id="newStart" placeholder="開始秒數" type="number" style="padding:8px; border:1px solid #D1D5DB; border-radius:8px;">
+        <input id="newUpper" placeholder="上一句歌詞" style="padding:8px; border:1px solid #D1D5DB; border-radius:8px;">
+        <input id="newAns" placeholder="要猜的下一句" style="padding:8px; border:1px solid #D1D5DB; border-radius:8px; grid-column:span 2;">
+      </div>
+      <button style="margin-top:10px; padding:10px 20px; font-size:15px;" onclick="addSong()">加入這首歌</button>
+    </div>
+  </div>
+</div>
+
+<script>
+let songs = [
+  {title:"晴天", artist:"周杰倫", year:2003, genre:"華語流行", yt:"DYptgVvkVLQ", start:56, upper:"我想起花瓣試著掉落", ans:"為你翹課的那一天", diff:"簡單"},
+  {title:"七里香", artist:"周杰倫", year:2004, genre:"華語流行", yt:"Bbp9ZaJD_eA", start:80, upper:"你說你捨不得吃掉這一種感覺", ans:"雨下整夜我的愛溢位就像雨水", diff:"簡單"},
+  {title:"稻香", artist:"周杰倫", year:2008, genre:"華語流行", yt:"sHD_z90ZKV0", start:49, upper:"我們是不是該知足", ans:"珍惜一切就算沒有擁有", diff:"中等"},
+  {title:"告白氣球", artist:"周杰倫", year:2016, genre:"華語流行", yt:"bu7nU9Mhpyo", start:29, upper:"花店玫瑰 名字寫錯誰", ans:"告白氣球 風吹到對街", diff:"簡單"},
+  {title:"聽媽媽的話", artist:"周杰倫", year:2006, genre:"華語流行", yt:"_B8RaLCNUZw", start:36, upper:"將來大家看的都是我畫的漫畫", ans:"大家唱的都是我寫的歌", diff:"中等"},
+  {title:"小幸運", artist:"田馥甄", year:2015, genre:"華語流行", yt:"Kg-mW8SyNVg", start:62, upper:"是生命最好的事情", ans:"也許當時忙著微笑和哭泣", diff:"中等"},
+  {title:"遇見", artist:"孫燕姿", year:2003, genre:"華語流行", yt:"m4nu_F_9dWU", start:53, upper:"未來卻不能因此安排", ans:"陰天 傍晚 車窗外", diff:"簡單"},
+  {title:"王妃", artist:"蕭敬騰", year:2009, genre:"華語流行", yt:"qnDlH_S4Fak", start:61, upper:"彎刀一般的眉 捍衛你的秘密花園", ans:"夜太美 儘管再危險 總有人黑著眼眶熬著夜", diff:"中等"},
+  {title:"我愛台妹", artist:"MC HotDog", year:2006, genre:"饒舌", yt:"ZQ8mn5fS5_M", start:55, upper:"如果是你肚子大我帶你去看順風婦產科", ans:"我愛台妹 台妹愛我", diff:"簡單"},
+  {title:"差不多先生", artist:"MC HotDog", year:2008, genre:"饒舌", yt:"mrqKvu-rqIc", start:111, upper:"繼續吧 繼續瞎子摸象吧 有差嗎", ans:"我是差不多先生 我的差不多是天生", diff:"中等"},
+  {title:"改變", artist:"MC HotDog", year:2019, genre:"饒舌", yt:"o-fS7tmhLNU", start:62, upper:"改變你 改變我 誰點起這把火", ans:"改變你 改變我 這條路走不到盡頭", diff:"中等"},
+  {title:"歹性底", artist:"頑童MJ116", year:2018, genre:"饒舌", yt:"2LbXeDMAvdc", start:38, upper:"我丟係歹性底 Yeah yeah", ans:"我丟係歹性底 恁爸丟歹性底", diff:"中等"},
+  {title:"SPOTLIGHT", artist:"頑童MJ116", year:2017, genre:"饒舌", yt:"hDj47GTTjpQ", start:50, upper:"根本藏不住妳 我藏不住妳", ans:"擔心被別人注意", diff:"中等"},
+  {title:"辣台妹", artist:"頑童MJ116", year:2017, genre:"饒舌", yt:"zJx6v_APhWA", start:75, upper:"酒色財氣的台北 戴著純金的項鍊", ans:"幫我排新的小姐 辣台妹", diff:"簡單"},
+  {title:"幹大事", artist:"頑童MJ116", year:2017, genre:"饒舌", yt:"COS0pHrCi0k", start:40, upper:"我只幹大事 我幹大的", ans:"恁爸起大厝 我蓋大的", diff:"中等"},
+  {title:"Just Believe", artist:"頑童MJ116", year:2014, genre:"饒舌", yt:"iwvzGpevJjM", start:15, upper:"I believe I can keep my head up", ans:"Don't ever lose your faith", diff:"中等"},
+  {title:"少年董", artist:"頑童MJ116", year:2018, genre:"饒舌", yt:"fIXTRr22_II", start:55, upper:"少年董 少年董 吃得太好不敢再笑人胖", ans:"少年董 少年董 晚上出門帶幾個少年仔", diff:"簡單"},
+  {title:"鄉下來的", artist:"玖壹壹", year:2018, genre:"饒舌", yt:"-BI3q7C0qEg", start:17, upper:"看得到的恁爸全都拿", ans:"親像颱風掃掉全傢伙", diff:"簡單"},
+  {title:"史詩", artist:"蛋堡", year:2013, genre:"饒舌", yt:"Q9uTyjJQ0VU", start:84, upper:"當我無技可施忘掉一切放手一搏", ans:"如果這是我此生寫的最後一首饒舌歌", diff:"困難"},
+  {title:"一個人", artist:"陳零九 feat. 熊仔", year:2018, genre:"饒舌", yt:"7dmfJmQa59I", start:42, upper:"少了你的空間很剛好", ans:"收在抽屜裡的合照 你的微笑", diff:"中等"},
+  {title:"家後", artist:"江蕙", year:2001, genre:"台語", yt:"KAntP2xs8FE", start:73, upper:"阮將青春嫁置恁兜", ans:"人情世事已經看透透 有啥人比你卡重要", diff:"困難"},
+  {title:"浪流連", artist:"茄子蛋", year:2018, genre:"台語", yt:"3Y0Ut5ozaKs", start:5, upper:"欲怎樣開花", ans:"少年家怎樣落地", diff:"簡單"},
+  {title:"舞女", artist:"黃乙玲", year:2002, genre:"台語", yt:"tyjFYbElIP4", start:59, upper:"暗暗流著目屎也是格甲笑咳咳", ans:"阿…來來來來跳舞", diff:"簡單"},
+  {title:"我愛雨夜花", artist:"S.H.E", year:2010, genre:"閩南改編", yt:"nDdGUuWxXGE", start:53, upper:"阿公自己改編的歌", ans:"這條歌陪我到大漢 常常哼著伊唱", diff:"中等"},
+  {title:"倔強", artist:"五月天", year:2004, genre:"搖滾", yt:"R2s-H_crYkc", start:78, upper:"在我活的地方", ans:"我和我最後的倔強", diff:"簡單"},
+  {title:"知足", artist:"五月天", year:2005, genre:"搖滾", yt:"_o0oeyCtoFA", start:53, upper:"總是不能懂 不能覺得足夠", ans:"如果我愛上 你的笑容", diff:"簡單"},
+  {title:"任性", artist:"五月天", year:2024, genre:"搖滾", yt:"d9ktAt-Gg2k", start:50, upper:"就為了你 為了你勇敢任性", ans:"世界再對 我再錯又有何懼", diff:"中等"},
+  {title:"日不落", artist:"蔡依林", year:2007, genre:"舞曲", yt:"1GA8z-Wliew", start:40, upper:"心偷偷的放晴", ans:"祈禱你像 英勇的禁衛軍", diff:"中等"},
+  {title:"舞孃", artist:"蔡依林", year:2006, genre:"舞曲", yt:"0EN3MnGEBXk", start:39, upper:"讓那些畫面再出現", ans:"旋轉 跳躍 我閉著眼", diff:"簡單"},
+  {title:"童話", artist:"光良", year:2005, genre:"抒情", yt:"bBcp_ljCBGU", start:41, upper:"是不是我又做錯了什麼?", ans:"你哭著對我說 童話裡都是騙人的", diff:"中等"},
+  {title:"小情歌", artist:"蘇打綠", year:2006, genre:"抒情", yt:"in8NNzwFa-s", start:73, upper:"腳邊的空氣轉了", ans:"這是一首簡單的小情歌", diff:"簡單"},
+  {title:"橄欖樹", artist:"孫燕姿", year:2002, genre:"校園", yt:"B53Tl7LhtzY", start:33, upper:"我的故鄉在遠方", ans:"為什麼流浪?", diff:"簡單"},
+  {title:"龍的傳人", artist:"王力宏", year:2000, genre:"校園", yt:"s8T5hu3uz7c", start:32, upper:"它的名字就叫長江", ans:"遙遠的東方有一條河", diff:"簡單"},
+  {title:"外婆的澎湖灣", artist:"任賢齊", year:2015, genre:"校園", yt:"xp_f6ttnVqU", start:52, upper:"有個腳印兩對半", ans:"那是外婆拄著杖", diff:"簡單"},
+  {title:"夢田", artist:"S.H.E", year:2009, genre:"校園", yt:"AK2gTrAsfGc", start:7, upper:"啦啦啦啦啦啦啦", ans:"當你在 灰心失落", diff:"中等"},
+  {title:"光陰的故事", artist:"羅大佑", year:2020, genre:"校園", yt:"bqozDatzeAA", start:157, upper:"也不是舊日熟悉的你", ans:"流水它帶走光陰的故事 改變了我們", diff:"中等"},
+  {title:"離開的一路上", artist:"理想混蛋", year:2023, genre:"華語流行", yt:"3hLESh77fSg", start:55, upper:"離開的一路上 我沒忘記", ans:"你微笑的臉龐 好像是在告訴著我 不應該為誰哭", diff:"中等"}
+];
+
+// 從 localStorage 載入使用者修改過的列表（刪除等）
+const savedSongs = localStorage.getItem('rhythmQuizSongs');
+if (savedSongs) {
+  try {
+    const parsed = JSON.parse(savedSongs);
+    if (Array.isArray(parsed) && parsed.length > 0) {
+      songs = parsed;
+    }
+  } catch (e) {
+    console.warn('載入歌曲列表失敗', e);
+  }
+}
+
+let player;
+let current = null;
+let used = new Set();
+let segmentEnd = 0;
+
+// Load YouTube API
+const tag = document.createElement('script');
+tag.src = "https://www.youtube.com/iframe_api";
+const firstScriptTag = document.getElementsByTagName('script')[0];
+firstScriptTag.parentNode.insertBefore(tag, firstScriptTag);
+
+function onYouTubeIframeAPIReady() {
+  player = new YT.Player('player', {
+    height: '360',
+    width: '640',
+    videoId: '',
+    playerVars: { rel: 0, modestbranding: 1 },
+    events: { 'onReady': onPlayerReady, 'onStateChange': onPlayerStateChange }
+  });
+}
+
+function onPlayerReady() {
+  // ready
+}
+
+function onPlayerStateChange(event) {
+  if (event.data === YT.PlayerState.PLAYING) {
+    checkPause();
+  }
+}
+
+function checkPause() {
+  if (!player || !current) return;
+  const interval = setInterval(() => {
+    if (!player.getCurrentTime) return;
+    const t = player.getCurrentTime();
+    if (t >= segmentEnd) {
+      player.pauseVideo();
+      clearInterval(interval);
+    }
+  }, 200);
+}
+
+function nextSong() {
+  if (songs.length === 0) {
+    document.getElementById('title').textContent = '沒有歌曲了';
+    return;
+  }
+  if (used.size >= songs.length) used.clear();
+  let idx;
+  let attempts = 0;
+  do {
+    idx = Math.floor(Math.random() * songs.length);
+    attempts++;
+  } while (used.has(idx) && attempts < songs.length * 2);
+  used.add(idx);
+  current = songs[idx];
+  showSong(current);
+}
+
+function showSong(song) {
+  document.getElementById("title").textContent = song.title;
+  const diffClass = song.diff === "簡單" ? "easy" : song.diff === "中等" ? "med" : "hard";
+  document.getElementById("meta").innerHTML = `${song.artist} · ${song.year} · ${song.genre} <span class="diff ${diffClass}">${song.diff}</span>`;
+  document.getElementById("upper").textContent = song.upper;
+  const cnt = charCount(song.ans);
+  document.getElementById("stars").textContent = "☆".repeat(Math.min(cnt, 10));
+  document.getElementById("count").textContent = cnt + " 字";
+  document.getElementById("answer").style.display = "none";
+  document.getElementById("answer").textContent = song.ans;
+  current = song;
+  current.end = song.start + 18; // default segment length, adjustable
+  // Prepare player but don't autoplay
+  if (player && player.loadVideoById) {
+    player.loadVideoById({ videoId: song.yt, startSeconds: Math.max(0, song.start - 20) });
+    player.pauseVideo();
+  }
+  segmentEnd = current.end;
+  updateTimeInfo();
+}
+
+let timeInterval;
+function onPlayerStateChange(event) {
+  if (event.data === YT.PlayerState.PLAYING) {
+    if (timeInterval) clearInterval(timeInterval);
+    timeInterval = setInterval(updateTimeInfo, 100);
+    checkPause();
+  } else {
+    if (timeInterval) clearInterval(timeInterval);
+  }
+}
+
+function updateTimeInfo() {
+  if (!player || !current || !player.getCurrentTime) return;
+  const t = player.getCurrentTime();
+  const playStart = Math.max(0, current.start - 20);
+  const total = current.end - playStart;
+  const pct = Math.min(100, Math.max(0, ((t - playStart) / total) * 100));
+  document.getElementById('countdownFill').style.width = pct + '%';
+  const remain = Math.max(0, current.end - t);
+  document.getElementById('countdownSec').textContent = remain.toFixed(1) + ' 秒';
+  if (t >= current.end) {
+    player.pauseVideo();
+  }
+}
+
+function adjustEnd(delta) {
+  if (!current) return;
+  current.end += delta;
+  segmentEnd = current.end;
+  updateTimeInfo();
+}
+
+function checkPause() {
+  // handled in updateTimeInfo
+}
+
+function playCurrent() {
+  if (!player || !current) return;
+  const state = player.getPlayerState();
+  if (state === YT.PlayerState.PLAYING) {
+    player.pauseVideo();
+  } else {
+    const playFrom = Math.max(0, current.start - 20);
+    player.seekTo(playFrom, true);
+    player.playVideo();
+  }
+}
+
+function reveal() {
+  if (!current) return;
+  document.getElementById("answer").style.display = "block";
+}
+
+function charCount(str) {
+  return (str || "").replace(/\s+/g, "").length;
+}
+
+function saveSongs() {
+  localStorage.setItem('rhythmQuizSongs', JSON.stringify(songs));
+}
+
+function renderSongList() {
+  const listEl = document.getElementById('songList');
+  const countEl = document.getElementById('songCount');
+  if (!listEl) return;
+  countEl.textContent = songs.length;
+  if (songs.length === 0) {
+    listEl.innerHTML = '<div style="padding:20px; text-align:center; color:#9CA3AF;">目前沒有歌曲</div>';
+    return;
+  }
+  listEl.innerHTML = songs.map((s, i) => `
+    <div style="padding:10px 4px; border-bottom:1px solid #F3F4F6; display:flex; justify-content:space-between; align-items:center; gap:12px;">
+      <div style="flex:1; min-width:0;">
+        <div style="font-weight:600; font-size:16px;">${s.title}</div>
+        <div style="font-size:13px; color:#6B7280; margin-top:2px;">${s.artist} · ${s.year} · ${s.genre || ''}</div>
+      </div>
+      <button class="secondary" style="padding:6px 14px; font-size:14px; flex-shrink:0;" onclick="deleteSong(${i})">刪除</button>
+    </div>
+  `).join('');
+}
+
+function deleteSong(idx) {
+  if (idx < 0 || idx >= songs.length) return;
+  const title = songs[idx].title;
+  if (confirm(`確定要刪除「${title}」嗎？`)) {
+    songs.splice(idx, 1);
+    used.clear();
+    saveSongs();
+    renderSongList();
+    // 如果目前正在播的被刪了，就跳下一首
+    if (songs.length === 0) {
+      document.getElementById('title').textContent = '沒有歌曲了';
+      document.getElementById('meta').textContent = '';
+      document.getElementById('upper').textContent = '請重置或加入新歌';
+      current = null;
+    } else if (current && !songs.some(s => s.title === current.title && s.yt === current.yt)) {
+      nextSong();
+    }
+  }
+}
+
+function toggleList() {
+  const panel = document.getElementById('songListPanel');
+  if (!panel) return;
+  const isHidden = panel.style.display === 'none';
+  panel.style.display = isHidden ? 'block' : 'none';
+  if (isHidden) renderSongList();
+}
+
+function resetSongs() {
+  if (confirm('確定要重置為預設歌曲列表嗎？\n（所有刪除的歌曲都會恢復）')) {
+    localStorage.removeItem('rhythmQuizSongs');
+    location.reload();
+  }
+}
+
+function addSong() {
+  const title = document.getElementById('newTitle').value.trim();
+  const artist = document.getElementById('newArtist').value.trim();
+  const year = parseInt(document.getElementById('newYear').value) || new Date().getFullYear();
+  const genre = document.getElementById('newGenre').value.trim() || '其他';
+  const yt = document.getElementById('newYt').value.trim();
+  const start = parseInt(document.getElementById('newStart').value) || 30;
+  const upper = document.getElementById('newUpper').value.trim();
+  const ans = document.getElementById('newAns').value.trim();
+  const diff = '中等';
+
+  if (!title || !artist || !yt || !upper || !ans) {
+    alert('請至少填寫：歌名、歌手、YouTube ID、上一句、要猜的下一句');
+    return;
+  }
+
+  songs.push({ title, artist, year, genre, yt, start, upper, ans, diff });
+  used.clear();
+  saveSongs();
+  renderSongList();
+
+  // 清空表單
+  ['newTitle','newArtist','newYear','newGenre','newYt','newStart','newUpper','newAns'].forEach(id => {
+    document.getElementById(id).value = '';
+  });
+  alert(`已加入「${title}」`);
+}
+
+// Start with one
+nextSong();
+</script>
+</body>
+</html>
